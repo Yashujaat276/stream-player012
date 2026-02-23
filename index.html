@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 STREAM PLAYER (GITHUB + RENDER)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0a0a0a; color: white; font-family: Arial; padding: 15px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { color: #ff6b6b; text-align: center; margin: 20px 0; }
+        .player { background: #000; border-radius: 10px; overflow: hidden; }
+        video { width: 100%; max-height: 400px; display: block; }
+        .input-group { display: flex; gap: 10px; margin: 20px 0; }
+        input { flex: 1; padding: 12px; background: #2a2a2a; border: 1px solid #444; color: white; border-radius: 5px; }
+        button { padding: 12px 25px; background: #e74c3c; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #c0392b; }
+        .channels { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+        .channel-btn { background: #2a2a2a; padding: 10px 15px; border-radius: 5px; cursor: pointer; border: 1px solid #444; color: white; }
+        .channel-btn:hover { background: #e74c3c; }
+        .status { margin: 10px 0; padding: 10px; background: #27ae60; border-radius: 5px; display: none; }
+        .footer { text-align: center; color: #666; margin-top: 40px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 STREAM PLAYER</h1>
+        <div class="status" id="status">✅ Ready</div>
+
+        <div class="player">
+            <video id="videoPlayer" controls autoplay></video>
+        </div>
+
+        <div class="input-group">
+            <input type="text" id="linkInput" placeholder="Koi bhi M3U8 link paste karo...">
+            <button onclick="playLink()">▶ Play</button>
+        </div>
+
+        <div class="channels" id="channelList">
+            <!-- Working channels buttons dynamically added -->
+        </div>
+
+        <div class="footer">
+            ⚡ Powered by GitHub Pages + Render Proxy
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('videoPlayer');
+        const status = document.getElementById('status');
+        
+        // 🔥 Render Proxy URL (PART 2 mein milega, abhi placeholder hai)
+        const PROXY = 'https://YOUR-RENDER-PROXY.onrender.com/';  // <-- BAAD MEIN BADALNA
+
+        // Working HTTPS channels (bina proxy ke bhi chalenge, lekin proxy safety ke liye)
+        const channels = [
+            { name: "📰 Aaj Tak", url: "https://feeds.intoday.in/aajtak/api/master.m3u8" },
+            { name: "📰 ABP News", url: "https://d2l4ar6y3mrs4k.cloudfront.net/live-streaming/abpnews-livetv/master.m3u8" },
+            { name: "📰 India TV", url: "https://pl-indiatvnews.akamaized.net/out/v1/db79179b608641ceaa5a4d0dd0dca8da/index.m3u8" },
+            { name: "🎬 B4U Music", url: "https://cdnb4u.wiseplayout.com/B4U_Music/master.m3u8" },
+            { name: "🎵 9XM", url: "https://b.jsrdn.com/strm/channels/9xm/master.m3u8" },
+            { name: "🎵 Zoom", url: "https://dai.google.com/linear/hls/event/JCAm25qkRXiKcK1AJMlvKQ/master.m3u8" }
+        ];
+
+        // Buttons banao
+        const container = document.getElementById('channelList');
+        channels.forEach(ch => {
+            const btn = document.createElement('button');
+            btn.className = 'channel-btn';
+            btn.textContent = ch.name;
+            btn.onclick = () => playChannel(ch.url);
+            container.appendChild(btn);
+        });
+
+        // Play any URL via proxy
+        async function playChannel(url) {
+            const finalUrl = PROXY + encodeURIComponent(url);
+            status.style.display = 'block';
+            status.innerHTML = '⏳ Loading via proxy...';
+            status.style.background = '#f39c12';
+
+            if (Hls.isSupported()) {
+                if (window.hls) window.hls.destroy();
+                window.hls = new Hls();
+                window.hls.loadSource(finalUrl);
+                window.hls.attachMedia(video);
+                window.hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                    status.innerHTML = '✅ Now Playing';
+                    setTimeout(() => status.style.display = 'none', 3000);
+                });
+                window.hls.on(Hls.Events.ERROR, (event, data) => {
+                    status.innerHTML = '❌ Error: ' + data.type;
+                });
+            } else {
+                video.src = finalUrl;
+                status.innerHTML = '✅ Now Playing';
+                setTimeout(() => status.style.display = 'none', 3000);
+            }
+        }
+
+        function playLink() {
+            const url = document.getElementById('linkInput').value;
+            if (url) playChannel(url);
+        }
+    </script>
+</body>
+</html>
